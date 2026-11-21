@@ -289,10 +289,41 @@ What we saw on a Pisces: **[verified]**
 `GameEvent.type` values: `ACTOR_SPAWN`, `ACTOR_DEAD`, `ACTOR_ENTER_SEAT`,
 `ACTOR_LEAVE_SEAT`, `ACTOR_RESPAWN`, `ACTOR_DOWNED`. **[schema]**
 
-- **We never captured one.** Events are almost certainly **one-shot**: each appears only in
-  the frame where it happens **[inferred]**.
-- To catch them you have to **keep the stream open**, not poll with short reads.
-- Taking damage doesn't produce an event. Only the health number changes **[verified]**.
+- **Events are usually one-shot, but not always: de-duplicate them.** **[verified]**
+  - `ACTOR_DOWNED` and `ACTOR_ENTER_SEAT` each arrived in exactly one frame.
+  - `ACTOR_LEAVE_SEAT` arrived in **9 consecutive frames** (about 0.4 s).
+  - Treat repeats of the same event type within about 1 s as a single event.
+- **Events don't line up with state fields.** **[verified]**
+  - `ACTOR_ENTER_SEAT` arrived 6 s *after* `locomotion` changed to `SEATED`.
+  - `ACTOR_LEAVE_SEAT` arrived 4 s *before* `locomotion` changed back to `ON_FOOT`.
+  - Use `locomotion` and `seat_name` for state, and events only for notifications.
+- To catch events you have to **keep the stream open**, not poll with short reads.
+- **Taking damage doesn't produce an event.** Only the health number changes **[verified]**.
+- **Death and respawn events weren't sent.** The player was downed, the rescue timer
+  ran out, and they respawned. No `ACTOR_DEAD`, `ACTOR_RESPAWN` or `ACTOR_SPAWN`
+  arrived **[verified, PTU build 13248297]**. They may fire in other scenarios, or not
+  be wired up yet. **Don't depend on them.**
+
+**Downed state** (verified on PTU build 13248297, 2026-11-21, after fall damage):
+
+| Signal | Behavior |
+|---|---|
+| `ACTOR_DOWNED` event | Fires once, in the same frame health drops |
+| `vitals.health.current` | Drops to **0** (so it's omitted from JSON). It stays at 0 while downed |
+| `state.locomotion` | **Unchanged**: it stays `ON_FOOT`, and there's no downed locomotion state |
+| `vitals.heart_rate` | **Unchanged** (about 60 bpm) |
+
+Implementation:
+- **Use the event for the transition into downed.**
+- **Treat `health == 0` as the persistent downed state.** That covers a client that connects,
+  or reconnects, while the player is already downed.
+- **The state clears when health rises above 0 again.** That's the only signal that
+  arrived for a respawn **[verified]**:
+  - Health went from 0 to 100 at 01:47:25.236.
+  - The game logged `[CSessionManager::OnClientSpawned] Spawned!` at 01:47:25.200.
+  - No death or respawn event came through (see above).
+- **The schema has no field that tells a revive apart from a respawn.** A respawn is
+  expected to restore full health. Revives are **[untested]**.
 
 ### 5.6 `force_feedback` and `turret`
 
@@ -359,7 +390,8 @@ What we saw on a Pisces: **[verified]**
 | Does `altitude` give real values in planetary flight? | Untested |
 | Is `quantum_fuel` reported in NAV mode? | Untested |
 | When do `force_feedback` and `turret` appear? | Unknown |
-| What exactly do the events look like when they happen? | Never captured |
+| Do `ACTOR_DEAD`, `ACTOR_RESPAWN` and `ACTOR_SPAWN` ever fire? | They didn't when the player bled out and respawned. Other scenarios are untested |
+| How does a revive by another player look? | Untested |
 | Is the LIVE channel the same as PTU? | Only PTU 5.0.0 was tested |
 | What does the `GameTelemetryEnabled` menu option do, compared with `user.cfg`? | Unknown |
 | Units for `gravity`, `pressure` and `speed` | Inferred, not confirmed |
@@ -377,6 +409,7 @@ A working Python client is in the `sc-telemetry` project:
 | `sctelemetry/cli.py` | CLI, sentinel handling, dangerous-action guard |
 | `sctelemetry/mock_server.py` | Mock server with synthetic frames and a few real action names. Use it to develop without the game |
 | `tools/extract_protos.py`, `tools/verify_protos.py` | Re-extract and verify the schema after a game patch |
+| `tools/watch_events.py` | Long-lived stream watcher: logs events, health, locomotion and seat changes, and reconnects across game restarts. This is how the downed state in §5.5 was captured |
 
 ---
 
