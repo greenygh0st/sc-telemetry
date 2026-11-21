@@ -1,0 +1,179 @@
+"""sctelemetry: read Star Citizen game telemetry and trigger game actions.
+
+Enable the server in-game first (console):  server.game.telemetry.enabled 1
+To allow triggering actions as well:        server.game.telemetry.trigger.actions.enabled 1
+"""
+
+import argparse
+import json
+import sys
+import time
+
+import grpc
+from google.protobuf.json_format import MessageToDict
+
+from . import TelemetryClient, api_pb2, find_server_address, types_pb2 as t
+
+# Actions that can hurt you if a script fires them by mistake.
+DANGEROUS = ("destruct", "eject", "emergency_exit", "suicide")
+
+# The game sends FLT_MAX for instruments with no reading (e.g. altitude inside a hangar).
+NO_READING = 3.0e38
+
+
+def resolve_target(args) -> str:
+    if args.target:
+        return args.target
+    found = find_server_address()
+    if not found:
+        sys.exit(
+            "No running telemetry server found in Game.log.\n"
+            "Turn it on in the game console with `server.game.telemetry.enabled 1`, "
+            "or pass --target host:port."
+        )
+    address, log = found
+    print(f"# using {address} (from {log})", file=sys.stderr)
+    return address
+
+
+def to_dict(msg) -> dict:
+    return MessageToDict(msg, preserving_proto_field_name=True)
+
+
+def enum_short(enum_type, value: int) -> str:
+    """ACTOR_LOCOMOTION_STATE_SEATED -> seated"""
+    name = enum_type.Name(value)
+    prefix = enum_type.DESCRIPTOR.values[0].name.removesuffix("UNSPECIFIED")
+    return name.removeprefix(prefix).lower()
+
+
+def summary_line(frame: api_pb2.TelemetryStreamResponse) -> str:
+    parts = []
+    if frame.HasField("actor"):
+        a = frame.actor
+        v = a.vitals
+        parts.append(
+            f"hp {v.health.current:.0f}/{v.health.max:.0f} "
+            f"O2 {v.oxygen.current:.0f} hr {v.heart_rate:.0f} "
+            f"{enum_short(t.ActorLocomotionState, a.state.locomotion)} "
+            f"aUEC {a.state.uec_balance:,}"
+        )
+    if frame.HasField("vehicle") and frame.vehicle.state.name:
+        vs = frame.vehicle.state
+        fi = vs.flight.instruments
+        mode = enum_short(t.VehicleMasterMode, vs.master_mode.mode) if vs.HasField("master_mode") else "-"
+        alt = "-" if fi.altitude >= NO_READING else f"{fi.altitude:.0f}"
+        parts.append(
+            f"{vs.class_name or vs.name} {mode} {fi.speed:.0f} m/s hdg {fi.heading:.0f} "
+            f"alt {alt} radar {fi.radar_altitude:.0f} "
+            f"H2 {fi.hydrogen_fuel:.0%} QT {fi.quantum_fuel:.0%}"
+        )
+    if frame.HasField("weapons") and frame.weapons.preset_name:
+        cms = " ".join(
+            f"{enum_short(t.Countermeasures.CountermeasureType, c.type)}:{c.amount}"
+            for c in frame.weapons.countermeasures
+        )
+        parts.append(f"wpn [{frame.weapons.preset_name}] {cms}")
+    for e in frame.events.events:
+        parts.append(f"EVENT {enum_short(t.GameEvent.GameEventType, e.type)}")
+    return " | ".join(parts) or "(empty frame)"
+
+
+def cmd_stream(args):
+    target = resolve_target(args)
+    with TelemetryClient(target, tls=args.tls) as client:
+        client.wait_ready()
+        start, n = time.monotonic(), 0
+        for frame in client.stream():
+            n += 1
+            if args.summary:
+                if args.no_overwrite:
+                    print(summary_line(frame), flush=True)
+                else:
+                    print(f"\r\033[K{summary_line(frame)}", end="", flush=True)
+                    if frame.events.events:
+                        print()  # keep event lines on screen
+            else:
+                print(json.dumps(to_dict(frame), separators=(",", ":")), flush=True)
+            if args.count and n >= args.count:
+                break
+        if args.summary and not args.no_overwrite:
+            print()
+        rate = n / max(time.monotonic() - start, 1e-6)
+        print(f"# {n} frames, {rate:.1f}/s", file=sys.stderr)
+
+
+def cmd_actions(args):
+    target = resolve_target(args)
+    with TelemetryClient(target, tls=args.tls) as client:
+        actions = client.list_actions()
+    if args.json:
+        print(json.dumps([to_dict(a) for a in actions], indent=2))
+        return
+    cat_w = max((len(a.category) for a in actions), default=0)
+    name_w = max((len(a.action_name) for a in actions), default=0)
+    for a in sorted(actions, key=lambda a: (a.category, a.action_name)):
+        hold = "  (holdable)" if a.holdable else ""
+        print(f"{a.category:<{cat_w}}  {a.action_name:<{name_w}}{hold}".rstrip())
+    print(f"# {len(actions)} actions", file=sys.stderr)
+
+
+def cmd_trigger(args):
+    if any(word in args.action.lower() for word in DANGEROUS) and not args.force:
+        sys.exit(f"Refusing to trigger '{args.action}' without --force.")
+    target = resolve_target(args)
+    with TelemetryClient(target, tls=args.tls) as client:
+        resp = client.trigger(args.action, hold_ms=args.hold_ms)
+    status = api_pb2.TriggerGameActionStatus.Name(resp.status).removeprefix("TRIGGER_GAME_ACTION_STATUS_")
+    print(f"{status}" + (f": {resp.message}" if resp.message else ""))
+    sys.exit(0 if resp.status == api_pb2.TRIGGER_GAME_ACTION_STATUS_OK else 1)
+
+
+def cmd_find(args):
+    found = find_server_address()
+    if not found:
+        sys.exit("No running telemetry server found in any Game.log.")
+    address, log = found
+    print(address)
+    print(f"# from {log}", file=sys.stderr)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="sctelemetry", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-t", "--target", help="host:port (default: read from Game.log)")
+    ap.add_argument("--tls", action="store_true", help="use TLS instead of plaintext")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("stream", help="stream telemetry frames (JSON lines by default)")
+    s.add_argument("-s", "--summary", action="store_true", help="one-line live summary instead of JSON")
+    s.add_argument("--no-overwrite", action="store_true", help="with --summary, print each frame on a new line")
+    s.add_argument("-n", "--count", type=int, help="stop after N frames")
+    s.set_defaults(func=cmd_stream)
+
+    s = sub.add_parser("actions", help="list actions the game allows tools to trigger")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_actions)
+
+    s = sub.add_parser("trigger", help="trigger a game action by name")
+    s.add_argument("action")
+    s.add_argument("--hold-ms", type=int, help="hold the input for this long (holdable actions only)")
+    s.add_argument("--force", action="store_true", help="allow eject/self-destruct/emergency-exit actions")
+    s.set_defaults(func=cmd_trigger)
+
+    s = sub.add_parser("find", help="print the server address found in Game.log")
+    s.set_defaults(func=cmd_find)
+
+    args = ap.parse_args(argv)
+    try:
+        args.func(args)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+    except grpc.RpcError as e:
+        sys.exit(f"gRPC error: {e.code().name}: {e.details()}")
+    except grpc.FutureTimeoutError:
+        sys.exit("Timed out connecting. Is the game running with server.game.telemetry.enabled 1?")
+
+
+if __name__ == "__main__":
+    main()
