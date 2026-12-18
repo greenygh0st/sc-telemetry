@@ -138,6 +138,62 @@ def cmd_find(args):
     print(f"# from {log}", file=sys.stderr)
 
 
+def cmd_whoami(args):
+    """The game's own idea of who and where you are, from the first few frames (5.0 RC fields)."""
+    target = resolve_target(args)
+    with TelemetryClient(target, tls=args.tls, passphrase=args.passphrase) as client:
+        client.wait_ready()
+        seen = {}
+        deadline = time.monotonic() + args.wait
+        for frame in client.stream():
+            if frame.HasField("game"):
+                seen["game"] = frame.game
+            if frame.HasField("actor") and frame.actor.HasField("state"):
+                seen["state"] = frame.actor.state
+            if frame.HasField("vehicle") and frame.vehicle.HasField("state"):
+                seen["vehicle"] = frame.vehicle.state
+            if ("state" in seen and seen["state"].player_name) or time.monotonic() > deadline:
+                break
+    state, game = seen.get("state"), seen.get("game")
+    if args.json:
+        out = {}
+        if state is not None:
+            out["actor_state"] = {k: v for k, v in to_dict(state).items() if k != "uec_balance"}
+        if game is not None:
+            out["game"] = to_dict(game)
+        print(json.dumps(out, indent=2))
+        return
+    name = state.player_name if state is not None and state.player_name else None
+    print(f"Player name:   {name or '(not sent yet: are you in the universe?)'}")
+    if game is not None:
+        mode = f" · {game.game_mode}" if game.game_mode else ""
+        print(f"Game:          {enum_short(t.GameState, game.state)}{mode}{' · menu open' if game.menu_open else ''}")
+        if game.HasField("debug") and (game.debug.shard_name or game.debug.shard_id):
+            print(f"Shard:         {game.debug.shard_name or game.debug.shard_id}")
+    if state is not None:
+        if state.HasField("location"):
+            loc = state.location
+            path = " > ".join(n.display_name or n.id for n in loc.hierarchy) or "(no named place)"
+            extra = []
+            if loc.HasField("jurisdiction"):
+                extra.append(loc.jurisdiction.display_name or loc.jurisdiction.id)
+            if loc.armistice_zone:
+                extra.append("armistice")
+            print(f"Location:      {path}{'  (' + ', '.join(extra) + ')' if extra else ''}")
+        if state.HasField("operator_mode"):
+            print(f"Operator mode: {enum_short(t.ActorOperatorMode, state.operator_mode)}")
+        if state.HasField("tracked_contract") and state.tracked_contract.HasField("details"):
+            c = state.tracked_contract.details
+            obj = f" · {c.current_objective.text}" if c.HasField("current_objective") else ""
+            print(f"Contract:      {c.title} ({c.objectives_completed}/{c.objectives_total}){obj}")
+    v = seen.get("vehicle")
+    if v is not None and v.HasField("quantum_travel"):
+        q = v.quantum_travel
+        dest = q.destination.display_name if q.HasField("destination") else ""
+        eta = f" · ETA {q.eta_seconds:.0f}s" if q.HasField("eta_seconds") else ""
+        print(f"Quantum:       {enum_short(t.QuantumTravelState, q.state)}{' → ' + dest if dest else ''}{eta}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sctelemetry", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -161,6 +217,11 @@ def main(argv=None):
     s.add_argument("--hold-ms", type=int, help="hold the input for this long (holdable actions only)")
     s.add_argument("--force", action="store_true", help="allow eject/self-destruct/emergency-exit actions")
     s.set_defaults(func=cmd_trigger)
+
+    s = sub.add_parser("whoami", help="print the player name the game reports, plus game state, shard and location")
+    s.add_argument("--wait", type=float, default=5.0, help="seconds to wait for the name (default 5)")
+    s.add_argument("--json", action="store_true", help="raw actor state and game section as JSON (no balance)")
+    s.set_defaults(func=cmd_whoami)
 
     s = sub.add_parser("find", help="print the server address found in Game.log")
     s.set_defaults(func=cmd_find)

@@ -5,7 +5,7 @@ import warnings
 
 from sc.game.telemetry.v1 import api_pb2 as sc_dot_game_dot_telemetry_dot_v1_dot_api__pb2
 
-GRPC_GENERATED_VERSION = '1.85.3'
+GRPC_GENERATED_VERSION = '1.86.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 

@@ -38,6 +38,7 @@ export SC_TELEMETRY_PASSPHRASE='word-word-word'
 
 ```bash
 .venv/bin/sctelemetry find                 # print the server address from Game.log
+.venv/bin/sctelemetry whoami               # the player name the game reports, plus game state, shard, location
 .venv/bin/sctelemetry stream -s            # live one-line summary (needs the passphrase, see above)
 .venv/bin/sctelemetry stream               # JSON lines, one per frame
 .venv/bin/sctelemetry stream -n 1          # a single frame
@@ -65,7 +66,7 @@ with TelemetryClient(address) as c:
 ## Developing without the game
 
 ```bash
-.venv/bin/python -m sctelemetry.mock_server --port 18090
+.venv/bin/python -m sctelemetry.mock_server --port 18090   # add --passphrase word-word-word to require one, like the game
 .venv/bin/sctelemetry -t 127.0.0.1:18090 stream -s
 ```
 

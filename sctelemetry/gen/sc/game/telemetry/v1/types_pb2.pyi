@@ -43,6 +43,36 @@ class ActorCrewRole(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     ACTOR_CREW_ROLE_PILOT: _ClassVar[ActorCrewRole]
     ACTOR_CREW_ROLE_GUNNER: _ClassVar[ActorCrewRole]
     ACTOR_CREW_ROLE_CREW: _ClassVar[ActorCrewRole]
+
+class ActorOperatorMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    ACTOR_OPERATOR_MODE_UNSPECIFIED: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_INACTIVE: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_FLIGHT: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_COMBAT: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_TURRET: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_MISSILE: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_SCANNING: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_MINING: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_QUANTUM_NAVIGATION: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_REFUEL: _ClassVar[ActorOperatorMode]
+    ACTOR_OPERATOR_MODE_SALVAGE: _ClassVar[ActorOperatorMode]
+
+class QuantumTravelState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    QUANTUM_TRAVEL_STATE_UNSPECIFIED: _ClassVar[QuantumTravelState]
+    QUANTUM_TRAVEL_STATE_OFF: _ClassVar[QuantumTravelState]
+    QUANTUM_TRAVEL_STATE_IDLE: _ClassVar[QuantumTravelState]
+    QUANTUM_TRAVEL_STATE_ALIGNING: _ClassVar[QuantumTravelState]
+    QUANTUM_TRAVEL_STATE_TRAVELING: _ClassVar[QuantumTravelState]
+    QUANTUM_TRAVEL_STATE_COOLDOWN: _ClassVar[QuantumTravelState]
+
+class GameState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    GAME_STATE_UNSPECIFIED: _ClassVar[GameState]
+    GAME_STATE_FRONT_END: _ClassVar[GameState]
+    GAME_STATE_LOADING: _ClassVar[GameState]
+    GAME_STATE_IN_GAME: _ClassVar[GameState]
 VEHICLE_COMPONENT_DEPLOYMENT_STATE_UNSPECIFIED: VehicleComponentDeploymentState
 VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED: VehicleComponentDeploymentState
 VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING: VehicleComponentDeploymentState
@@ -65,6 +95,27 @@ ACTOR_CREW_ROLE_UNSPECIFIED: ActorCrewRole
 ACTOR_CREW_ROLE_PILOT: ActorCrewRole
 ACTOR_CREW_ROLE_GUNNER: ActorCrewRole
 ACTOR_CREW_ROLE_CREW: ActorCrewRole
+ACTOR_OPERATOR_MODE_UNSPECIFIED: ActorOperatorMode
+ACTOR_OPERATOR_MODE_INACTIVE: ActorOperatorMode
+ACTOR_OPERATOR_MODE_FLIGHT: ActorOperatorMode
+ACTOR_OPERATOR_MODE_COMBAT: ActorOperatorMode
+ACTOR_OPERATOR_MODE_TURRET: ActorOperatorMode
+ACTOR_OPERATOR_MODE_MISSILE: ActorOperatorMode
+ACTOR_OPERATOR_MODE_SCANNING: ActorOperatorMode
+ACTOR_OPERATOR_MODE_MINING: ActorOperatorMode
+ACTOR_OPERATOR_MODE_QUANTUM_NAVIGATION: ActorOperatorMode
+ACTOR_OPERATOR_MODE_REFUEL: ActorOperatorMode
+ACTOR_OPERATOR_MODE_SALVAGE: ActorOperatorMode
+QUANTUM_TRAVEL_STATE_UNSPECIFIED: QuantumTravelState
+QUANTUM_TRAVEL_STATE_OFF: QuantumTravelState
+QUANTUM_TRAVEL_STATE_IDLE: QuantumTravelState
+QUANTUM_TRAVEL_STATE_ALIGNING: QuantumTravelState
+QUANTUM_TRAVEL_STATE_TRAVELING: QuantumTravelState
+QUANTUM_TRAVEL_STATE_COOLDOWN: QuantumTravelState
+GAME_STATE_UNSPECIFIED: GameState
+GAME_STATE_FRONT_END: GameState
+GAME_STATE_LOADING: GameState
+GAME_STATE_IN_GAME: GameState
 
 class Availability(_message.Message):
     __slots__ = ("enabled", "active")
@@ -285,7 +336,7 @@ class VehicleMasterModeState(_message.Message):
     def __init__(self, mode: _Optional[_Union[VehicleMasterMode, str]] = ..., spooled: _Optional[bool] = ...) -> None: ...
 
 class VehicleState(_message.Message):
-    __slots__ = ("name", "class_name", "manufacturer", "type", "lights_enabled", "doors", "annunciators", "flight", "power", "shields", "health", "master_mode")
+    __slots__ = ("name", "class_name", "manufacturer", "type", "lights_enabled", "doors", "annunciators", "flight", "power", "shields", "health", "master_mode", "quantum_travel")
     NAME_FIELD_NUMBER: _ClassVar[int]
     CLASS_NAME_FIELD_NUMBER: _ClassVar[int]
     MANUFACTURER_FIELD_NUMBER: _ClassVar[int]
@@ -298,6 +349,7 @@ class VehicleState(_message.Message):
     SHIELDS_FIELD_NUMBER: _ClassVar[int]
     HEALTH_FIELD_NUMBER: _ClassVar[int]
     MASTER_MODE_FIELD_NUMBER: _ClassVar[int]
+    QUANTUM_TRAVEL_FIELD_NUMBER: _ClassVar[int]
     name: str
     class_name: str
     manufacturer: str
@@ -310,7 +362,8 @@ class VehicleState(_message.Message):
     shields: VehicleShields
     health: float
     master_mode: VehicleMasterModeState
-    def __init__(self, name: _Optional[str] = ..., class_name: _Optional[str] = ..., manufacturer: _Optional[str] = ..., type: _Optional[_Union[VehicleType, str]] = ..., lights_enabled: _Optional[bool] = ..., doors: _Optional[_Union[VehicleDoorState, _Mapping]] = ..., annunciators: _Optional[_Union[VehicleAnnunciator, _Mapping]] = ..., flight: _Optional[_Union[VehicleFlight, _Mapping]] = ..., power: _Optional[_Union[VehiclePowerState, _Mapping]] = ..., shields: _Optional[_Union[VehicleShields, _Mapping]] = ..., health: _Optional[float] = ..., master_mode: _Optional[_Union[VehicleMasterModeState, _Mapping]] = ...) -> None: ...
+    quantum_travel: VehicleQuantumTravel
+    def __init__(self, name: _Optional[str] = ..., class_name: _Optional[str] = ..., manufacturer: _Optional[str] = ..., type: _Optional[_Union[VehicleType, str]] = ..., lights_enabled: _Optional[bool] = ..., doors: _Optional[_Union[VehicleDoorState, _Mapping]] = ..., annunciators: _Optional[_Union[VehicleAnnunciator, _Mapping]] = ..., flight: _Optional[_Union[VehicleFlight, _Mapping]] = ..., power: _Optional[_Union[VehiclePowerState, _Mapping]] = ..., shields: _Optional[_Union[VehicleShields, _Mapping]] = ..., health: _Optional[float] = ..., master_mode: _Optional[_Union[VehicleMasterModeState, _Mapping]] = ..., quantum_travel: _Optional[_Union[VehicleQuantumTravel, _Mapping]] = ...) -> None: ...
 
 class VehicleFrame(_message.Message):
     __slots__ = ("state",)
@@ -438,6 +491,40 @@ class ForceFeedbackFrame(_message.Message):
     stick_shaker: float
     def __init__(self, angular: _Optional[_Union[FeedbackAxes, _Mapping]] = ..., linear: _Optional[_Union[FeedbackAxes, _Mapping]] = ..., gunfire: _Optional[float] = ..., stick_shaker: _Optional[float] = ...) -> None: ...
 
+class LocationName(_message.Message):
+    __slots__ = ("id", "display_name")
+    ID_FIELD_NUMBER: _ClassVar[int]
+    DISPLAY_NAME_FIELD_NUMBER: _ClassVar[int]
+    id: str
+    display_name: str
+    def __init__(self, id: _Optional[str] = ..., display_name: _Optional[str] = ...) -> None: ...
+
+class ActorLocation(_message.Message):
+    __slots__ = ("hierarchy", "jurisdiction", "armistice_zone")
+    HIERARCHY_FIELD_NUMBER: _ClassVar[int]
+    JURISDICTION_FIELD_NUMBER: _ClassVar[int]
+    ARMISTICE_ZONE_FIELD_NUMBER: _ClassVar[int]
+    hierarchy: _containers.RepeatedCompositeFieldContainer[LocationName]
+    jurisdiction: LocationName
+    armistice_zone: bool
+    def __init__(self, hierarchy: _Optional[_Iterable[_Union[LocationName, _Mapping]]] = ..., jurisdiction: _Optional[_Union[LocationName, _Mapping]] = ..., armistice_zone: _Optional[bool] = ...) -> None: ...
+
+class VehicleQuantumTravel(_message.Message):
+    __slots__ = ("state", "spool_ratio", "calibration_ratio", "destination", "eta_seconds", "remaining_distance_m")
+    STATE_FIELD_NUMBER: _ClassVar[int]
+    SPOOL_RATIO_FIELD_NUMBER: _ClassVar[int]
+    CALIBRATION_RATIO_FIELD_NUMBER: _ClassVar[int]
+    DESTINATION_FIELD_NUMBER: _ClassVar[int]
+    ETA_SECONDS_FIELD_NUMBER: _ClassVar[int]
+    REMAINING_DISTANCE_M_FIELD_NUMBER: _ClassVar[int]
+    state: QuantumTravelState
+    spool_ratio: float
+    calibration_ratio: float
+    destination: LocationName
+    eta_seconds: float
+    remaining_distance_m: float
+    def __init__(self, state: _Optional[_Union[QuantumTravelState, str]] = ..., spool_ratio: _Optional[float] = ..., calibration_ratio: _Optional[float] = ..., destination: _Optional[_Union[LocationName, _Mapping]] = ..., eta_seconds: _Optional[float] = ..., remaining_distance_m: _Optional[float] = ...) -> None: ...
+
 class ActorVitals(_message.Message):
     __slots__ = ("health", "oxygen", "hunger", "thirst", "body_temperature", "heart_rate", "gravity", "pressure", "intoxication_level")
     HEALTH_FIELD_NUMBER: _ClassVar[int]
@@ -470,17 +557,59 @@ class ActorEnvironment(_message.Message):
     breathable_atmosphere: bool
     def __init__(self, external_temperature: _Optional[float] = ..., ambient_radiation_rate: _Optional[float] = ..., breathable_atmosphere: _Optional[bool] = ...) -> None: ...
 
+class ContractObjective(_message.Message):
+    __slots__ = ("text",)
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    text: str
+    def __init__(self, text: _Optional[str] = ...) -> None: ...
+
+class ContractDetails(_message.Message):
+    __slots__ = ("contract_id", "title", "giver_name", "current_objective", "objectives_completed", "objectives_total", "ends_at_unix_ms")
+    CONTRACT_ID_FIELD_NUMBER: _ClassVar[int]
+    TITLE_FIELD_NUMBER: _ClassVar[int]
+    GIVER_NAME_FIELD_NUMBER: _ClassVar[int]
+    CURRENT_OBJECTIVE_FIELD_NUMBER: _ClassVar[int]
+    OBJECTIVES_COMPLETED_FIELD_NUMBER: _ClassVar[int]
+    OBJECTIVES_TOTAL_FIELD_NUMBER: _ClassVar[int]
+    ENDS_AT_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
+    contract_id: str
+    title: str
+    giver_name: str
+    current_objective: ContractObjective
+    objectives_completed: int
+    objectives_total: int
+    ends_at_unix_ms: int
+    def __init__(self, contract_id: _Optional[str] = ..., title: _Optional[str] = ..., giver_name: _Optional[str] = ..., current_objective: _Optional[_Union[ContractObjective, _Mapping]] = ..., objectives_completed: _Optional[int] = ..., objectives_total: _Optional[int] = ..., ends_at_unix_ms: _Optional[int] = ...) -> None: ...
+
+class ActorContract(_message.Message):
+    __slots__ = ("revision", "details")
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    DETAILS_FIELD_NUMBER: _ClassVar[int]
+    revision: int
+    details: ContractDetails
+    def __init__(self, revision: _Optional[int] = ..., details: _Optional[_Union[ContractDetails, _Mapping]] = ...) -> None: ...
+
 class ActorState(_message.Message):
-    __slots__ = ("locomotion", "crew_role", "seat_name", "uec_balance")
+    __slots__ = ("locomotion", "crew_role", "seat_name", "uec_balance", "operator_mode", "location", "tracked_contract", "crime_stat", "player_name")
     LOCOMOTION_FIELD_NUMBER: _ClassVar[int]
     CREW_ROLE_FIELD_NUMBER: _ClassVar[int]
     SEAT_NAME_FIELD_NUMBER: _ClassVar[int]
     UEC_BALANCE_FIELD_NUMBER: _ClassVar[int]
+    OPERATOR_MODE_FIELD_NUMBER: _ClassVar[int]
+    LOCATION_FIELD_NUMBER: _ClassVar[int]
+    TRACKED_CONTRACT_FIELD_NUMBER: _ClassVar[int]
+    CRIME_STAT_FIELD_NUMBER: _ClassVar[int]
+    PLAYER_NAME_FIELD_NUMBER: _ClassVar[int]
     locomotion: ActorLocomotionState
     crew_role: ActorCrewRole
     seat_name: str
     uec_balance: int
-    def __init__(self, locomotion: _Optional[_Union[ActorLocomotionState, str]] = ..., crew_role: _Optional[_Union[ActorCrewRole, str]] = ..., seat_name: _Optional[str] = ..., uec_balance: _Optional[int] = ...) -> None: ...
+    operator_mode: ActorOperatorMode
+    location: ActorLocation
+    tracked_contract: ActorContract
+    crime_stat: int
+    player_name: str
+    def __init__(self, locomotion: _Optional[_Union[ActorLocomotionState, str]] = ..., crew_role: _Optional[_Union[ActorCrewRole, str]] = ..., seat_name: _Optional[str] = ..., uec_balance: _Optional[int] = ..., operator_mode: _Optional[_Union[ActorOperatorMode, str]] = ..., location: _Optional[_Union[ActorLocation, _Mapping]] = ..., tracked_contract: _Optional[_Union[ActorContract, _Mapping]] = ..., crime_stat: _Optional[int] = ..., player_name: _Optional[str] = ...) -> None: ...
 
 class ActorFrame(_message.Message):
     __slots__ = ("vitals", "state", "environment")
@@ -497,3 +626,81 @@ class TurretFrame(_message.Message):
     LIGHT_AMPLIFICATION_FIELD_NUMBER: _ClassVar[int]
     light_amplification: bool
     def __init__(self, light_amplification: _Optional[bool] = ...) -> None: ...
+
+class FrameHeader(_message.Message):
+    __slots__ = ("sequence", "game_time_unix_ms")
+    SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    GAME_TIME_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
+    sequence: int
+    game_time_unix_ms: int
+    def __init__(self, sequence: _Optional[int] = ..., game_time_unix_ms: _Optional[int] = ...) -> None: ...
+
+class VideoMemory(_message.Message):
+    __slots__ = ("used_mb", "budget_mb")
+    USED_MB_FIELD_NUMBER: _ClassVar[int]
+    BUDGET_MB_FIELD_NUMBER: _ClassVar[int]
+    used_mb: int
+    budget_mb: int
+    def __init__(self, used_mb: _Optional[int] = ..., budget_mb: _Optional[int] = ...) -> None: ...
+
+class NetworkStats(_message.Message):
+    __slots__ = ("ping_ms", "packet_loss_percent", "bits_per_second_in", "bits_per_second_out")
+    PING_MS_FIELD_NUMBER: _ClassVar[int]
+    PACKET_LOSS_PERCENT_FIELD_NUMBER: _ClassVar[int]
+    BITS_PER_SECOND_IN_FIELD_NUMBER: _ClassVar[int]
+    BITS_PER_SECOND_OUT_FIELD_NUMBER: _ClassVar[int]
+    ping_ms: float
+    packet_loss_percent: float
+    bits_per_second_in: int
+    bits_per_second_out: int
+    def __init__(self, ping_ms: _Optional[float] = ..., packet_loss_percent: _Optional[float] = ..., bits_per_second_in: _Optional[int] = ..., bits_per_second_out: _Optional[int] = ...) -> None: ...
+
+class ServerPerformance(_message.Message):
+    __slots__ = ("fps", "min_frame_time_ms", "max_frame_time_ms", "hitch_count")
+    FPS_FIELD_NUMBER: _ClassVar[int]
+    MIN_FRAME_TIME_MS_FIELD_NUMBER: _ClassVar[int]
+    MAX_FRAME_TIME_MS_FIELD_NUMBER: _ClassVar[int]
+    HITCH_COUNT_FIELD_NUMBER: _ClassVar[int]
+    fps: float
+    min_frame_time_ms: float
+    max_frame_time_ms: float
+    hitch_count: int
+    def __init__(self, fps: _Optional[float] = ..., min_frame_time_ms: _Optional[float] = ..., max_frame_time_ms: _Optional[float] = ..., hitch_count: _Optional[int] = ...) -> None: ...
+
+class GameDebugInfo(_message.Message):
+    __slots__ = ("fps", "frame_time_ms", "main_thread_ms", "render_thread_ms", "gpu_ms", "vram", "network", "server", "universe_time_unix_ms", "shard_id", "shard_name")
+    FPS_FIELD_NUMBER: _ClassVar[int]
+    FRAME_TIME_MS_FIELD_NUMBER: _ClassVar[int]
+    MAIN_THREAD_MS_FIELD_NUMBER: _ClassVar[int]
+    RENDER_THREAD_MS_FIELD_NUMBER: _ClassVar[int]
+    GPU_MS_FIELD_NUMBER: _ClassVar[int]
+    VRAM_FIELD_NUMBER: _ClassVar[int]
+    NETWORK_FIELD_NUMBER: _ClassVar[int]
+    SERVER_FIELD_NUMBER: _ClassVar[int]
+    UNIVERSE_TIME_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
+    SHARD_ID_FIELD_NUMBER: _ClassVar[int]
+    SHARD_NAME_FIELD_NUMBER: _ClassVar[int]
+    fps: float
+    frame_time_ms: float
+    main_thread_ms: float
+    render_thread_ms: float
+    gpu_ms: float
+    vram: VideoMemory
+    network: NetworkStats
+    server: ServerPerformance
+    universe_time_unix_ms: int
+    shard_id: str
+    shard_name: str
+    def __init__(self, fps: _Optional[float] = ..., frame_time_ms: _Optional[float] = ..., main_thread_ms: _Optional[float] = ..., render_thread_ms: _Optional[float] = ..., gpu_ms: _Optional[float] = ..., vram: _Optional[_Union[VideoMemory, _Mapping]] = ..., network: _Optional[_Union[NetworkStats, _Mapping]] = ..., server: _Optional[_Union[ServerPerformance, _Mapping]] = ..., universe_time_unix_ms: _Optional[int] = ..., shard_id: _Optional[str] = ..., shard_name: _Optional[str] = ...) -> None: ...
+
+class GameFrame(_message.Message):
+    __slots__ = ("state", "menu_open", "game_mode", "debug")
+    STATE_FIELD_NUMBER: _ClassVar[int]
+    MENU_OPEN_FIELD_NUMBER: _ClassVar[int]
+    GAME_MODE_FIELD_NUMBER: _ClassVar[int]
+    DEBUG_FIELD_NUMBER: _ClassVar[int]
+    state: GameState
+    menu_open: bool
+    game_mode: str
+    debug: GameDebugInfo
+    def __init__(self, state: _Optional[_Union[GameState, str]] = ..., menu_open: _Optional[bool] = ..., game_mode: _Optional[str] = ..., debug: _Optional[_Union[GameDebugInfo, _Mapping]] = ...) -> None: ...

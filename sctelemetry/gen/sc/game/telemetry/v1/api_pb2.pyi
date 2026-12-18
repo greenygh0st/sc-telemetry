@@ -32,20 +32,24 @@ class TelemetryStreamRequest(_message.Message):
     def __init__(self) -> None: ...
 
 class TelemetryStreamResponse(_message.Message):
-    __slots__ = ("vehicle", "weapons", "events", "actor", "force_feedback", "turret")
+    __slots__ = ("header", "vehicle", "weapons", "events", "actor", "force_feedback", "turret", "game")
+    HEADER_FIELD_NUMBER: _ClassVar[int]
     VEHICLE_FIELD_NUMBER: _ClassVar[int]
     WEAPONS_FIELD_NUMBER: _ClassVar[int]
     EVENTS_FIELD_NUMBER: _ClassVar[int]
     ACTOR_FIELD_NUMBER: _ClassVar[int]
     FORCE_FEEDBACK_FIELD_NUMBER: _ClassVar[int]
     TURRET_FIELD_NUMBER: _ClassVar[int]
+    GAME_FIELD_NUMBER: _ClassVar[int]
+    header: _types_pb2.FrameHeader
     vehicle: _types_pb2.VehicleFrame
     weapons: _types_pb2.WeaponsFrame
     events: _types_pb2.EventsFrame
     actor: _types_pb2.ActorFrame
     force_feedback: _types_pb2.ForceFeedbackFrame
     turret: _types_pb2.TurretFrame
-    def __init__(self, vehicle: _Optional[_Union[_types_pb2.VehicleFrame, _Mapping]] = ..., weapons: _Optional[_Union[_types_pb2.WeaponsFrame, _Mapping]] = ..., events: _Optional[_Union[_types_pb2.EventsFrame, _Mapping]] = ..., actor: _Optional[_Union[_types_pb2.ActorFrame, _Mapping]] = ..., force_feedback: _Optional[_Union[_types_pb2.ForceFeedbackFrame, _Mapping]] = ..., turret: _Optional[_Union[_types_pb2.TurretFrame, _Mapping]] = ...) -> None: ...
+    game: _types_pb2.GameFrame
+    def __init__(self, header: _Optional[_Union[_types_pb2.FrameHeader, _Mapping]] = ..., vehicle: _Optional[_Union[_types_pb2.VehicleFrame, _Mapping]] = ..., weapons: _Optional[_Union[_types_pb2.WeaponsFrame, _Mapping]] = ..., events: _Optional[_Union[_types_pb2.EventsFrame, _Mapping]] = ..., actor: _Optional[_Union[_types_pb2.ActorFrame, _Mapping]] = ..., force_feedback: _Optional[_Union[_types_pb2.ForceFeedbackFrame, _Mapping]] = ..., turret: _Optional[_Union[_types_pb2.TurretFrame, _Mapping]] = ..., game: _Optional[_Union[_types_pb2.GameFrame, _Mapping]] = ...) -> None: ...
 
 class TriggerGameActionRequest(_message.Message):
     __slots__ = ("action_name", "hold_ms")
