@@ -8,6 +8,8 @@ descriptor set.
 Usage: python tools/extract_protos.py [path/to/StarCitizen.exe]
 """
 
+import _venv  # noqa: F401  (switches to .venv's Python)
+
 import sys
 from pathlib import Path
 

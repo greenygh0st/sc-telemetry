@@ -1,0 +1,6 @@
+# Everything sctelemetry and the tools/ scripts need. Install with ./setup.sh, or:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+grpcio>=1.60
+protobuf>=5.26
+grpcio-tools>=1.60   # tools/generate.sh (protoc for the Python stubs)
+-e .                 # the sctelemetry package and its `sctelemetry` command

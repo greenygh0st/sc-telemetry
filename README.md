@@ -11,9 +11,11 @@ and verified to recompile to the exact descriptors the game ships with. See
 ## Setup
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'
+./setup.sh
 ```
+
+That creates `.venv` and installs `requirements.txt` (grpcio, protobuf, grpcio-tools and this package).
+By hand: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
 
 ## Turn it on in the game
 
@@ -85,7 +87,8 @@ action names.
 | `tools/extract_protos.py` | Re-extract the protos after a game patch |
 | `tools/verify_protos.py` | Check the `.proto` files still match the extracted descriptors |
 
-After a patch: `python tools/extract_protos.py && python tools/verify_protos.py && tools/generate.sh`.
+After a patch: `tools/after_patch.sh [path/to/StarCitizen.exe]`. It re-extracts the protos, verifies them,
+regenerates the stubs and lists strings that may show how the passphrase is sent.
 
 ## Notes
 

@@ -3,6 +3,8 @@
 Usage: python tools/verify_protos.py
 """
 
+import _venv  # noqa: F401  (switches to .venv's Python)
+
 import subprocess
 import sys
 import tempfile

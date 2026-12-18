@@ -7,6 +7,8 @@ if the game restarts. Stops `--after` seconds after the first event of type
 Usage: python tools/watch_events.py [--until ACTOR_DOWNED] [--after 30] [--timeout 2700]
 """
 
+import _venv  # noqa: F401  (switches to .venv's Python)
+
 import argparse
 import sys
 import time
