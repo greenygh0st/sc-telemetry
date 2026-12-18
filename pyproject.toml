@@ -3,10 +3,10 @@ name = "sctelemetry"
 version = "0.1.0"
 description = "Client for Star Citizen's local game telemetry gRPC service"
 requires-python = ">=3.10"
-dependencies = ["grpcio>=1.60", "protobuf>=5.26"]
+dependencies = ["grpcio>=1.86.1", "protobuf>=7.35.1"]
 
 [project.optional-dependencies]
-dev = ["grpcio-tools>=1.60"]
+dev = ["grpcio-tools>=1.86.1"]
 
 [project.scripts]
 sctelemetry = "sctelemetry.cli:main"
