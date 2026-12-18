@@ -81,7 +81,7 @@ def summary_line(frame: api_pb2.TelemetryStreamResponse) -> str:
 
 def cmd_stream(args):
     target = resolve_target(args)
-    with TelemetryClient(target, tls=args.tls) as client:
+    with TelemetryClient(target, tls=args.tls, passphrase=args.passphrase) as client:
         client.wait_ready()
         start, n = time.monotonic(), 0
         for frame in client.stream():
@@ -105,7 +105,7 @@ def cmd_stream(args):
 
 def cmd_actions(args):
     target = resolve_target(args)
-    with TelemetryClient(target, tls=args.tls) as client:
+    with TelemetryClient(target, tls=args.tls, passphrase=args.passphrase) as client:
         actions = client.list_actions()
     if args.json:
         print(json.dumps([to_dict(a) for a in actions], indent=2))
@@ -122,7 +122,7 @@ def cmd_trigger(args):
     if any(word in args.action.lower() for word in DANGEROUS) and not args.force:
         sys.exit(f"Refusing to trigger '{args.action}' without --force.")
     target = resolve_target(args)
-    with TelemetryClient(target, tls=args.tls) as client:
+    with TelemetryClient(target, tls=args.tls, passphrase=args.passphrase) as client:
         resp = client.trigger(args.action, hold_ms=args.hold_ms)
     status = api_pb2.TriggerGameActionStatus.Name(resp.status).removeprefix("TRIGGER_GAME_ACTION_STATUS_")
     print(f"{status}" + (f": {resp.message}" if resp.message else ""))
@@ -143,6 +143,7 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-t", "--target", help="host:port (default: read from Game.log)")
     ap.add_argument("--tls", action="store_true", help="use TLS instead of plaintext")
+    ap.add_argument("-p", "--passphrase", help="Game Telemetry Passphrase from the game's settings (default: $SC_TELEMETRY_PASSPHRASE)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("stream", help="stream telemetry frames (JSON lines by default)")

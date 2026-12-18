@@ -19,31 +19,26 @@ By hand: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
 
 ## Turn it on in the game
 
-These are startup settings, not console variables: typing them in the console
-does nothing, and environment variables aren't read either. Put them in
-`user.cfg` in the game channel folder (e.g. `StarCitizen/PTU/user.cfg`) and
-restart the game:
+Since the 5.0 RC this is in the game's settings, not `user.cfg`:
 
+- **Game Telemetry: Yes**
+- **Local Services Access: Local Only** (External lets any PC on your network read *and* trigger)
+- **Game Telemetry Actions:** Yes only if you want `trigger`
+- **Game Telemetry Debug Info:** adds FPS, ping, server FPS and the shard name
+- **Game Telemetry Passphrase:** click to copy. Every call needs it as `authorization: Bearer <passphrase>`;
+  without it the game answers `UNAUTHENTICATED`. Regenerating it disconnects connected apps.
+
+Give it to the CLI with `-p` or the environment:
+
+```bash
+export SC_TELEMETRY_PASSPHRASE='word-word-word'
 ```
-server.game.telemetry.enabled = 1
-server.game.telemetry.trigger.actions.enabled = 1
-```
-
-Leave out the second line if you only want to read telemetry.
-
-Check the "Startup Arguments" table at the top of `Game.log`; both should be
-listed as `[User CFG ]`. Once you're in game the log says
-`Local services server is running on 127.0.0.1:<port>` (2942 on the
-PTU build of 2026-11-20). The CLI reads that line, so you usually don't need `--target`.
-
-There's also an in-game console command for triggering actions directly:
-`gt_trigger <action_id> [hold_ms]`.
 
 ## Usage
 
 ```bash
 .venv/bin/sctelemetry find                 # print the server address from Game.log
-.venv/bin/sctelemetry stream -s            # live one-line summary
+.venv/bin/sctelemetry stream -s            # live one-line summary (needs the passphrase, see above)
 .venv/bin/sctelemetry stream               # JSON lines, one per frame
 .venv/bin/sctelemetry stream -n 1          # a single frame
 .venv/bin/sctelemetry actions              # what the game lets you trigger

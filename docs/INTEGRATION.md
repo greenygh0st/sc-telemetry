@@ -26,7 +26,8 @@ Build your app so it survives a changed schema or a missing server.
 
 | | |
 |---|---|
-| Protocol | gRPC over HTTP/2, **plaintext**, no TLS, no auth **[verified]** |
+| Protocol | gRPC over HTTP/2, **plaintext**, no TLS **[verified]** |
+| Auth (5.0 RC) | `authorization: Bearer <Game Telemetry Passphrase>` metadata on every call; `UNAUTHENTICATED` without it **[verified 2026-12-18]** |
 | Bind address | `127.0.0.1` by default **[verified]** |
 | Port | Assigned by the game. It was `2942` on every launch we saw, but **always read it from `Game.log`** **[verified]** |
 | Package | `sc.game.telemetry.v1` |
