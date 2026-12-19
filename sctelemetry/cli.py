@@ -194,6 +194,71 @@ def cmd_whoami(args):
         print(f"Quantum:       {enum_short(t.QuantumTravelState, q.state)}{' → ' + dest if dest else ''}{eta}")
 
 
+LIGHT_NAMES = ("pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl")
+
+
+def _light_context(frame) -> dict:
+    """What might explain a warning light: power, mode, gear, landed, speed, shields, place, quantum."""
+    v = to_dict(frame.vehicle.state) if frame.HasField("vehicle") and frame.vehicle.HasField("state") else {}
+    a = to_dict(frame.actor.state) if frame.HasField("actor") and frame.actor.HasField("state") else {}
+    flight = v.get("flight", {})
+    fstate, inst = flight.get("state", {}), flight.get("instruments", {})
+    power = v.get("power", {})
+    loc = a.get("location", {})
+    return {
+        "power_off": sorted(k for k, on in power.items() if not on) or None,
+        "master_mode": v.get("master_mode", {}).get("mode", "").removeprefix("VEHICLE_MASTER_MODE_").lower() or None,
+        "gear": str(fstate.get("gear", "")).rsplit("_", 1)[-1].lower() or None,
+        "landed": fstate.get("is_landed", False),
+        "speed": round(inst.get("speed", 0.0)),
+        "shields": round(v.get("shields", {}).get("level", 0.0), 2) if "shields" in v else None,
+        "place": (loc.get("hierarchy") or [{}])[-1].get("display_name"),
+        "armistice": loc.get("armistice_zone", False),
+        "quantum": str(v.get("quantum_travel", {}).get("state", "")).removeprefix("QUANTUM_TRAVEL_STATE_").lower() or None,
+    }
+
+
+def cmd_lights(args):
+    """Watch the ship's warning lights: one line whenever a light or its likely cause changes."""
+    target = resolve_target(args)
+    out = open(args.out, "w") if args.out else None
+    last_lights, last_ctx = None, None
+    start = time.monotonic()
+    try:
+        with TelemetryClient(target, tls=args.tls, passphrase=args.passphrase) as client:
+            client.wait_ready()
+            print("Watching warning lights (Ctrl+C to stop)...", file=sys.stderr)
+            for frame in client.stream():
+                if not (frame.HasField("vehicle") and frame.vehicle.state.HasField("annunciators")):
+                    continue
+                ann = to_dict(frame.vehicle.state.annunciators)
+                lights = {k: ann.get(k, "").removeprefix("ANNUNCIATOR_STATE_").lower() for k in LIGHT_NAMES}
+                ctx = _light_context(frame)
+                # speed is shown, but it changes every frame: only lights and the other context start a new line
+                key = {k: val for k, val in ctx.items() if k != "speed"}
+                if lights == last_lights and key == last_ctx:
+                    continue
+                lit = [f"{k.upper()}={st}" for k, st in lights.items() if st.startswith(("minor", "major"))]
+                changed = [k for k in key if last_ctx is None or key[k] != last_ctx[k]]
+                stamp = f"{time.monotonic() - start:7.1f}s"
+                print(f"{stamp}  lit: {', '.join(lit) or 'none'}  |  " +
+                      "  ".join(f"{k}={ctx[k]}" for k in ctx) +
+                      (f"  (changed: {', '.join(changed)})" if last_ctx else ""), flush=True)
+                if out:
+                    rec = {"t": round(time.monotonic() - start, 2), "lights": lights, "context": ctx}
+                    if lights != last_lights:
+                        rec["vehicle"] = to_dict(frame.vehicle.state)
+                    out.write(json.dumps(rec, separators=(",", ":")) + "\n")
+                    out.flush()
+                last_lights, last_ctx = lights, key
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if out:
+            out.close()
+            print(f"# saved to {args.out}", file=sys.stderr)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sctelemetry", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -207,6 +272,10 @@ def main(argv=None):
     s.add_argument("--no-overwrite", action="store_true", help="with --summary, print each frame on a new line")
     s.add_argument("-n", "--count", type=int, help="stop after N frames")
     s.set_defaults(func=cmd_stream)
+
+    s = sub.add_parser("lights", help="watch the ship's warning lights and what changed with them (power, gear, landed, place...)")
+    s.add_argument("-o", "--out", help="also save each change as JSON lines to this file (send it to us)")
+    s.set_defaults(func=cmd_lights)
 
     s = sub.add_parser("actions", help="list actions the game allows tools to trigger")
     s.add_argument("--json", action="store_true")

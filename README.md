@@ -42,6 +42,7 @@ export SC_TELEMETRY_PASSPHRASE='word-word-word'
 .venv/bin/sctelemetry stream -s            # live one-line summary (needs the passphrase, see above)
 .venv/bin/sctelemetry stream               # JSON lines, one per frame
 .venv/bin/sctelemetry stream -n 1          # a single frame
+.venv/bin/sctelemetry lights -o lights.jsonl # warning lights + what changed with them (gear, landed, power, place)
 .venv/bin/sctelemetry actions              # what the game lets you trigger
 .venv/bin/sctelemetry trigger <action>     # fire one
 .venv/bin/sctelemetry trigger <action> --hold-ms 1500
